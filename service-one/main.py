@@ -6,6 +6,13 @@ from pydantic import BaseModel
 import uuid
 from redis import asyncio as  aioredis
 import aio_pika
+import os
+
+# Connection strings
+redis_host = os.getenv("REDIS_HOST", "localhost")
+rmq_host = os.getenv("RABBITMQ_HOST", "localhost")
+redis_url = f"redis://{redis_host}:6379"
+rmq_url = f"amqp://guest:guest@{rmq_host}:5672/"
 
 
 async def wait_for_completion_async(request_id: str, app: FastAPI):
@@ -32,8 +39,8 @@ async def wait_for_completion_async(request_id: str, app: FastAPI):
 @asynccontextmanager
 async def lifespan(app: FastAPI):
     # Startup: 
-    app.state.redis = await aioredis.from_url("redis://localhost:6379")
-    app.state.rabbitmq_connection = await aio_pika.connect_robust("amqp://guest:guest@localhost:5672/")
+    app.state.redis = await aioredis.from_url(redis_url)
+    app.state.rabbitmq_connection = await aio_pika.connect_robust(rmq_url)
     app.state.rmq_channel = await app.state.rabbitmq_connection.channel()
     print("[*] Declaring queue_1...")
     await app.state.rmq_channel.declare_queue("queue_1")

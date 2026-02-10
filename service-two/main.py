@@ -1,5 +1,6 @@
 from contextlib import asynccontextmanager
 import json
+import os
 from fastapi import FastAPI
 import uvicorn
 from pydantic import BaseModel
@@ -10,6 +11,12 @@ import aio_pika
 # --- LOGIC CONFIG ---
 QUEUE_IN = "queue_1"
 QUEUE_OUT = "queue_2" # Service 3 would set this to None or 'final_results'
+
+# Connection strings
+redis_host = os.getenv("REDIS_HOST", "localhost")
+rmq_host = os.getenv("RABBITMQ_HOST", "localhost")
+redis_url = f"redis://{redis_host}:6379"
+rmq_url = f"amqp://guest:guest@{rmq_host}:5672/"
 
 async def process_message(message: aio_pika.IncomingMessage, app: FastAPI):
     async with message.process():
@@ -26,7 +33,7 @@ async def process_message(message: aio_pika.IncomingMessage, app: FastAPI):
         
         i = 0
         while i < requests_to_send:
-            connection = await aio_pika.connect_robust("amqp://guest:guest@localhost:5672/")
+            connection = await aio_pika.connect_robust(rmq_url)
             async with connection:
                 channel = await connection.channel()
                 await channel.default_exchange.publish(
@@ -40,7 +47,7 @@ async def process_message(message: aio_pika.IncomingMessage, app: FastAPI):
 
 async def run_consumer(app: FastAPI):
     print("[*] Starting Service 2 consumer...")
-    connection = await aio_pika.connect_robust("amqp://guest:guest@localhost:5672/")
+    connection = await aio_pika.connect_robust(rmq_url)
     channel = await connection.channel()
     queue = await channel.declare_queue(QUEUE_IN)
     
@@ -52,7 +59,7 @@ async def run_consumer(app: FastAPI):
 async def lifespan(app: FastAPI):
     # Startup: Connect to Redis on custom port 
     print("[*] Connecting to Redis...")
-    app.state.redis = await aioredis.from_url("redis://localhost:6379", decode_responses=True)
+    app.state.redis = await aioredis.from_url(redis_url, decode_responses=True)
     
     # Start the RabbitMQ consumer as a background task
     task = asyncio.create_task(run_consumer(app))
