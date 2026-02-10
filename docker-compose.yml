@@ -1,0 +1,22 @@
+version: '3.8'
+
+services:
+  # Redis: Your state-store database
+  redis-state-store:
+    image: redis:alpine
+    container_name: redis_service
+    ports:
+      - "6379:6379"  # Maps host 6379 to internal 6379
+    restart: always
+
+  # RabbitMQ: Your message broker
+  rabbitmq-broker:
+    image: rabbitmq:3-management
+    container_name: rabbitmq_service
+    ports:
+      - "5672:5672"   # Maps host 5672 to internal 5672 (AMQP)
+      - "15672:15672" # Management UI (Dashboard)
+    restart: always
+    environment:
+      - RABBITMQ_DEFAULT_USER=guest
+      - RABBITMQ_DEFAULT_PASS=guest
