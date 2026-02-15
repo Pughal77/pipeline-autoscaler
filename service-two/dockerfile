@@ -5,7 +5,7 @@ COPY requirements.txt .
 RUN pip install --no-cache-dir -r requirements.txt
 
 COPY main.py .
-EXPOSE 800
+EXPOSE 8002
 
 RUN useradd appuser
 USER appuser
